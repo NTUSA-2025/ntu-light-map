@@ -1,3 +1,5 @@
+import { formatTaipeiTime } from './js/utils.js';
+
 const byId = id => document.getElementById(id);
 
 const status = byId('admin-status');
@@ -16,12 +18,7 @@ const typeFilter = byId('admin-type-filter');
 const followupFilter = byId('admin-followup-filter');
 const startDateFilter = byId('admin-start-date-filter');
 const endDateFilter = byId('admin-end-date-filter');
-const reportTimeFormat = new Intl.DateTimeFormat('zh-TW', {
-  timeZone: 'Asia/Taipei',
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  hour12: false
-});
+
 const countLabel = byId('admin-count');
 const deniedEmail = byId('admin-denied-email');
 const incidentFilterRow = byId('admin-incident-filter');
@@ -162,7 +159,7 @@ function renderIncidents() {
     const header = document.createElement('div');
     header.className = 'admin-incident-head';
     const createdAt = new Date(`${incident.created_at.replace(' ', 'T')}Z`);
-    const time = textElement('time', '', `${reportTimeFormat.format(createdAt)} 台北時間`);
+    const time = textElement('time', '', `${formatTaipeiTime(incident.created_at)} 台北時間`);
     time.dateTime = createdAt.toISOString();
     header.append(
       textElement('h3', '', `回報 #${incident.id} · Hex ${incident.report_hex_id}`),

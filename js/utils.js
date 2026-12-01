@@ -10,6 +10,20 @@ export function escapeHtml(value) {
   })[char]);
 }
 
+const taipeiTimeFormat = new Intl.DateTimeFormat('zh-TW', {
+  timeZone: 'Asia/Taipei',
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  hour12: false
+});
+
+// D1 stores `datetime('now')` as UTC without a zone suffix, e.g. "2026-12-01 11:34:15".
+export function formatTaipeiTime(utcText) {
+  if (!utcText) return '-';
+  const date = new Date(`${String(utcText).replace(' ', 'T')}Z`);
+  return Number.isNaN(date.getTime()) ? String(utcText) : taipeiTimeFormat.format(date);
+}
+
 export function incidentLabel(type) {
   return incidentTypeMeta[type]?.label || incidentTypeMeta.accident.label;
 }

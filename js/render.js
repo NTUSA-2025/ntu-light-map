@@ -1,7 +1,7 @@
 import { dom } from './dom.js';
 import { state } from './state.js';
 import { incidentHexLayer, incidentHexRenderer } from './map.js';
-import { escapeHtml, incidentColor, incidentLabel, clipPolygonY } from './utils.js';
+import { escapeHtml, incidentColor, incidentLabel, clipPolygonY, formatTaipeiTime } from './utils.js';
 
 
 const L = window.L;
@@ -36,7 +36,7 @@ export function renderReportList() {
           <span class="report-list-dot" style="background:${escapeHtml(incidentColor(incident.type))};"></span>
           ${escapeHtml(incidentLabel(incident.type))}
         </span>
-        <time class="report-list-time">${escapeHtml(incident.created_at || '-')}</time>
+        <time class="report-list-time">${escapeHtml(formatTaipeiTime(incident.created_at))}</time>
       </div>
       <p class="report-list-description">${escapeHtml(incident.description || '沒有描述')}</p>
       <div class="report-list-meta">回報區 ${escapeHtml(incident.report_hex_id ?? '-')}</div>
@@ -163,7 +163,7 @@ export function renderIncidents() {
       <div style="border-top:1px solid rgba(15,23,42,.12); padding-top:5px; margin-top:5px;">
         <b>${escapeHtml(incidentLabel(incident.type))}</b><br/>
         ${escapeHtml(incident.description)}<br/>
-        <span style="color:#64748b;">${escapeHtml(incident.created_at)}</span>
+        <span style="color:#64748b;">${escapeHtml(formatTaipeiTime(incident.created_at))}</span>
       </div>
     `).join('');
 

@@ -143,10 +143,15 @@ document.addEventListener('keydown', event => {
 });
 
 
+const panelAdminLink = document.getElementById('panel-admin-link');
+
 function setAuthSession(session) {
   state.authSession = session?.authenticated ? session : null;
   reporterEmail.value = state.authSession?.email || '';
   btnLogout.disabled = !state.authSession;
+  // Only NTUSA accounts can be admins; the admin API still enforces group membership.
+  const email = String(state.authSession?.email || '').toLowerCase();
+  panelAdminLink.hidden = Boolean(email) && !email.endsWith('@ntusa.ntu.edu.tw');
   updateSubmitState();
 }
 

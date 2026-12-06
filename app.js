@@ -287,7 +287,7 @@ function selectReportHex(feature, layer) {
   btnReselect.disabled = false;
   setReportStep('details');
 
-  setStatus(reportStatus, `已選回報區 ${id}`, 'ok');
+  setStatus(reportStatus, '');
   updateSubmitState();
 }
 function updateUserLocationMarker(lat, lng, accuracy) {

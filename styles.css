@@ -1430,6 +1430,10 @@ html.report-dialog-open #btn-gps {
   background: var(--danger);
 }
 
+#report-status:empty {
+  display: none;
+}
+
 .dlg-field {
   display: flex;
   flex-direction: column;

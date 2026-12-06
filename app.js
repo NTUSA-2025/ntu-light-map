@@ -260,7 +260,7 @@ function incidentSubmitErrorMessage(errorData) {
   return errorData?.message || errorData?.error || '送出失敗';
 }
 
-function selectReportHex(feature, layer) {
+function selectReportHex(feature, layer, { fromCurrentLocation = false } = {}) {
   const id = Number(feature.properties?.id);
   if (!Number.isInteger(id)) return;
 
@@ -281,7 +281,7 @@ function selectReportHex(feature, layer) {
     }
   }).addTo(map);
   setReportPickMode(false);
-  reportLocationValue.textContent = `Hex ${id}`;
+  reportLocationValue.textContent = fromCurrentLocation ? '目前位置' : `Hex ${id}`;
   reportLocationCard.classList.add('has-location');
   showReportThumbnail(reportLocationThumb, feature);
   btnReselect.disabled = false;
@@ -397,11 +397,11 @@ function selectHexByCurrentLocation() {
           });
         }
         if (targetLayer) {
-          selectReportHex(targetFeature, targetLayer);
+          selectReportHex(targetFeature, targetLayer, { fromCurrentLocation: true });
         } else {
           // Synthetic fallback
           const bounds = L.geoJSON(targetFeature).getBounds();
-          selectReportHex(targetFeature, { getBounds: () => bounds });
+          selectReportHex(targetFeature, { getBounds: () => bounds }, { fromCurrentLocation: true });
         }
       } else {
         alert('目前位置不在台大校園回報區內，請手動點選地圖上的六角格');

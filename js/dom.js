@@ -31,6 +31,8 @@ export const dom = {
   incDescCount: document.getElementById('inc-desc-count'),
   reporterEmail: document.getElementById('reporter-email'),
   followupConsent: document.getElementById('followup-consent'),
+  reportLocationCard: document.getElementById('report-location-card'),
+  reportLocationThumb: document.getElementById('report-location-thumb'),
   reportLocationValue: document.getElementById('report-location-value'),
   reportStepLocation: document.getElementById('report-step-location'),
   reportStepDetails: document.getElementById('report-step-details'),

@@ -25,7 +25,7 @@
   <script src="https://unpkg.com/maplibre-gl@2.2.1/dist/maplibre-gl.js"></script>
   <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
 
-  <link rel="stylesheet" href="styles.css?v=mobile-toolbar-6" />
+  <link rel="stylesheet" href="styles.css?v=report-thumb-1" />
 </head>
 <body>
 <div id="shell">
@@ -372,7 +372,7 @@
               <strong>內容</strong>
             </div>
           </div>
-          <div class="report-location-card">
+          <div class="report-location-card" id="report-location-card">
             <div class="report-location-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
                 <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/>
@@ -384,6 +384,7 @@
               <strong id="report-location-value">尚未選擇</strong>
             </div>
             <button class="btn-sec report-reselect" id="btn-reselect" type="button" disabled>重新選擇</button>
+            <div class="report-location-thumb" id="report-location-thumb" aria-hidden="true"></div>
           </div>
           <div class="dlg-status" id="report-status">請在地圖上點選回報區</div>
           <div class="dlg-field reporter-email-field">

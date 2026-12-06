@@ -33,9 +33,14 @@ map.createPane('reportPane');   map.getPane('reportPane').style.zIndex = 450;
 const VECTOR_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 const VECTOR_ATTRIBUTION = '&copy; <a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://www.openmaptiles.org/">OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-async function loadVectorBasemap() {
-  const style = await loadJSON(VECTOR_STYLE_URL);
+// Shared by the main map and the report thumbnail so the style is fetched once.
+const basemapStylePromise = loadJSON(VECTOR_STYLE_URL).then(style => {
   style.layers = style.layers.filter(layer => layer.type !== 'symbol' && layer.id !== 'natural_earth');
+  return style;
+});
+
+async function loadVectorBasemap() {
+  const style = await basemapStylePromise;
   L.maplibreGL({
     style,
     attribution: VECTOR_ATTRIBUTION
@@ -45,6 +50,56 @@ async function loadVectorBasemap() {
 loadVectorBasemap().catch(error => {
   console.error('vector_basemap_load_failed', error);
 });
+
+const THUMBNAIL_ZOOM = 17;
+let thumbnailMap = null;
+let thumbnailHexLayer = null;
+
+function centerReportThumbnail() {
+  if (!thumbnailMap || !thumbnailHexLayer) return;
+  const container = thumbnailMap.getContainer();
+  // The thumbnail is hidden while picking and on desktop; skip until it has a size.
+  if (!container.offsetWidth || !container.offsetHeight) return;
+  thumbnailMap.invalidateSize({ pan: false });
+  thumbnailMap.setView(thumbnailHexLayer.getBounds().getCenter(), THUMBNAIL_ZOOM, { animate: false });
+}
+
+function createReportThumbnail(container) {
+  thumbnailMap = L.map(container, {
+    attributionControl: false,
+    zoomControl: false,
+    dragging: false,
+    touchZoom: false,
+    scrollWheelZoom: false,
+    doubleClickZoom: false,
+    boxZoom: false,
+    keyboard: false,
+    zoomAnimation: false,
+    fadeAnimation: false
+  }).setView(CAMPUS_CENTER, THUMBNAIL_ZOOM);
+
+  basemapStylePromise
+    .then(style => L.maplibreGL({ style: structuredClone(style), interactive: false }).addTo(thumbnailMap))
+    .catch(error => console.error('thumbnail_basemap_load_failed', error));
+
+  new ResizeObserver(centerReportThumbnail).observe(container);
+}
+
+export function showReportThumbnail(container, feature) {
+  if (!thumbnailMap) createReportThumbnail(container);
+  if (thumbnailHexLayer) thumbnailHexLayer.remove();
+  thumbnailHexLayer = L.geoJSON(feature, {
+    interactive: false,
+    style: {
+      color: '#F0997B',
+      weight: 2.5,
+      opacity: 1,
+      fillColor: '#D85A30',
+      fillOpacity: 0.35
+    }
+  }).addTo(thumbnailMap);
+  centerReportThumbnail();
+}
 
 export const layerMap = {};
 export const incidentHexRenderer = L.svg({ pane: 'incidentPane' });

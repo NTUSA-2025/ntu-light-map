@@ -1625,6 +1625,10 @@ html.report-dialog-open #btn-gps {
   white-space: nowrap;
 }
 
+.report-location-thumb {
+  display: none;
+}
+
 .incident-type-options {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2395,6 +2399,23 @@ html.report-dialog-open #btn-gps {
   .report-reselect {
     min-height: 44px;
     font-size: 0.875rem;
+  }
+
+  .report-location-card.has-location {
+    grid-template-columns: auto minmax(0, 1fr) 112px;
+  }
+
+  .report-location-card.has-location .report-location-thumb {
+    display: block;
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    align-self: stretch;
+    min-height: 92px;
+    overflow: hidden;
+    border: 1px solid rgba(156, 231, 216, 0.28);
+    border-radius: var(--ui-radius);
+    background: #0b1117;
+    pointer-events: none;
   }
 
   .incident-type-option {

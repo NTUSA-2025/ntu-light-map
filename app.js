@@ -1,6 +1,6 @@
 import { dom } from './js/dom.js';
 import { state } from './js/state.js';
-import { map, reportHexRenderer, makeToggle, loadCampusBoundary, loadMapLayers, loadTrackLayer } from './js/map.js';
+import { map, reportHexRenderer, makeToggle, showReportThumbnail, loadCampusBoundary, loadMapLayers, loadTrackLayer } from './js/map.js';
 import { renderIncidents } from './js/render.js';
 import { findReportHexForCoords } from './js/utils.js';
 
@@ -33,6 +33,8 @@ const {
   incDescCount,
   reporterEmail,
   followupConsent,
+  reportLocationCard,
+  reportLocationThumb,
   reportLocationValue,
   reportStepLocation,
   reportStepDetails,
@@ -186,6 +188,7 @@ function clearSelectedReportHex() {
     state.selectedHexLayer = null;
   }
   reportLocationValue.textContent = '尚未選擇';
+  reportLocationCard.classList.remove('has-location');
   btnReselect.disabled = true;
   setReportStep('location');
 }
@@ -279,6 +282,8 @@ function selectReportHex(feature, layer) {
   }).addTo(map);
   setReportPickMode(false);
   reportLocationValue.textContent = `Hex ${id}`;
+  reportLocationCard.classList.add('has-location');
+  showReportThumbnail(reportLocationThumb, feature);
   btnReselect.disabled = false;
   setReportStep('details');
 

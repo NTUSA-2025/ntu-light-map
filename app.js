@@ -230,6 +230,8 @@ let twoStepPickActive = false;
 let pickPreviewFeature = null;
 let pickPreviewLayer = null;
 let pickPreviewFrame = 0;
+// Hex the "使用目前位置" jump landed on; confirming it labels the location as the current position.
+let gpsPickHexId = null;
 
 function isPrecisePickZoom() {
   return map.getZoom() >= PICK_ZOOM - 0.25;
@@ -384,6 +386,7 @@ function setReportPickMode(active) {
   map.getContainer().classList.toggle('report-picking', pickActive);
 
   twoStepPickActive = pickActive;
+  gpsPickHexId = null;
   if (twoStepPickActive) {
     updatePickPreview();
     return;
@@ -426,7 +429,7 @@ function incidentSubmitErrorMessage(errorData) {
   return errorData?.message || errorData?.error || '送出失敗';
 }
 
-function selectReportHex(feature, layer) {
+function selectReportHex(feature, layer, { fromCurrentLocation = false } = {}) {
   const id = Number(feature.properties?.id);
   if (!Number.isInteger(id)) return;
 
@@ -447,7 +450,7 @@ function selectReportHex(feature, layer) {
     }
   }).addTo(map);
   setReportPickMode(false);
-  reportLocationValue.textContent = `Hex ${id}`;
+  reportLocationValue.textContent = fromCurrentLocation ? '目前位置' : `Hex ${id}`;
   btnReselect.disabled = false;
   setReportStep('details');
 
@@ -551,11 +554,13 @@ function selectHexByCurrentLocation() {
       // The user may have cancelled or picked by hand while the location was being resolved.
       if (!reportHint.classList.contains('show')) return;
       const features = Array.from(state.reportHexFeatureById.values());
-      if (!findReportHexForCoords(lat, lng, features)) {
+      const feature = findReportHexForCoords(lat, lng, features);
+      if (!feature) {
         alert('目前位置不在台大校園回報區內，請手動點選地圖上的六角格');
         return;
       }
       // Jump straight to the crosshair step so the user can still adjust before confirming.
+      gpsPickHexId = feature.properties.id;
       map.flyTo([lat, lng], PICK_ZOOM, { duration: 0.8 });
     },
     onError: msg => {
@@ -662,7 +667,9 @@ btnPickConfirm.addEventListener('click', () => {
   const feature = pickPreviewFeature;
   if (!feature) return;
   const bounds = L.geoJSON(feature).getBounds();
-  selectReportHex(feature, { getBounds: () => bounds });
+  // Confirming the hex the GPS jump landed on counts as the current location.
+  const fromCurrentLocation = feature.properties.id === gpsPickHexId;
+  selectReportHex(feature, { getBounds: () => bounds }, { fromCurrentLocation });
 });
 btnCancel.addEventListener('click', closeDialog);
 btnGps.addEventListener('click', () => requestUserLocation({ pan: true }));

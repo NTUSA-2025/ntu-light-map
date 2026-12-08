@@ -131,8 +131,11 @@ function basemapStyle(style) {
   return { ...style, layers };
 }
 
+// Shared by the main map and its labels so the style is fetched once.
+const vectorStylePromise = loadJSON(VECTOR_STYLE_URL);
+
 async function loadVectorBasemap() {
-  const style = await loadJSON(VECTOR_STYLE_URL);
+  const style = await vectorStylePromise;
   new CampusGL({
     style: basemapStyle(style),
     attribution: VECTOR_ATTRIBUTION,
@@ -208,37 +211,17 @@ function readBrightnessRecord(feature) {
     ?? props.brightness_mean;
   const numericValue = Number(rawValue);
   const value = Number.isFinite(numericValue) && numericValue >= 0 ? numericValue : null;
-  const source = String(
-    brightness?.source
-      ?? props.brightness_source
-      ?? props._filled_from
-      ?? (value == null ? 'unavailable' : 'unknown'),
-  ).toLowerCase();
-  const status = value == null || source === 'unavailable' || source === 'missing'
-    ? 'unavailable'
-    : source === 'observed' || source === 'measured'
-      ? 'observed'
-      : 'estimated';
 
   return {
     id: props.id ?? '-',
     unit: brightness?.unit ?? props.brightness_unit ?? 'lux',
     value,
-    status,
   };
 }
 
-function brightnessStatusLabel(status) {
-  return status === 'observed'
-    ? '實測'
-    : status === 'estimated'
-      ? '推估'
-      : '尚未量測';
-}
-
 function formatBrightness(record) {
-  if (record.value == null) return brightnessStatusLabel(record.status);
-  return `${record.value.toFixed(2)} ${record.unit} · ${brightnessStatusLabel(record.status)}`;
+  if (record.value == null) return '尚未量測';
+  return `${record.value.toFixed(2)} ${record.unit}`;
 }
 
 const ramp = ['#0b1020', '#1f2a5a', '#2f6f9f', '#6fd0c2', '#f3f6ff'];

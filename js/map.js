@@ -29,8 +29,24 @@ map.createPane('safetyPane');     map.getPane('safetyPane').style.zIndex = 300;
 map.createPane('protectPane');    map.getPane('protectPane').style.zIndex = 250;
 map.createPane('incidentPane'); map.getPane('incidentPane').style.zIndex = 400;
 map.createPane('reportPane');   map.getPane('reportPane').style.zIndex = 450;
+// The hex under the pick crosshair; separate so the report grid can fade as one pane while dragging.
+map.createPane('pickPreviewPane'); map.getPane('pickPreviewPane').style.zIndex = 455;
 map.createPane('labelPane');    map.getPane('labelPane').style.zIndex = 420;
 map.getPane('labelPane').style.pointerEvents = 'none';
+
+// Phones stuttered with two GL maps re-rendering every 32ms during a drag. Between updates each canvas
+// moves with the map pane, so the basemap refreshes less often over a wider margin and labels redraw
+// only once the drag ends (pinch zoom still redraws every frame). The pixel ratio cap halves the fill
+// work on 3x screens.
+const GL_PIXEL_RATIO = Math.min(window.devicePixelRatio || 1, 2);
+const CampusGL = L.MaplibreGL.extend({
+  getEvents() {
+    const events = L.MaplibreGL.prototype.getEvents.call(this);
+    events.moveend = this._update;
+    if (this.options.redrawOnMoveEnd) delete events.move;
+    return events;
+  },
+});
 
 const VECTOR_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 const VECTOR_ATTRIBUTION = '&copy; <a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://www.openmaptiles.org/">OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
@@ -98,14 +114,33 @@ function labelStyle(style) {
   };
 }
 
+// Flat building footprints instead of 3D extrusions: the map is viewed straight down and extrusions are
+// the heaviest layer to draw on phones.
+function basemapStyle(style) {
+  const layers = style.layers
+    .filter(layer => layer.type !== 'symbol' && layer.type !== 'fill-extrusion' && layer.id !== 'natural_earth')
+    .map(layer => (layer.id === 'building' ? { ...layer, maxzoom: 24 } : layer));
+  return { ...style, layers };
+}
+
 async function loadVectorBasemap() {
   const style = await loadJSON(VECTOR_STYLE_URL);
-  L.maplibreGL({
-    style: { ...style, layers: style.layers.filter(layer => layer.type !== 'symbol' && layer.id !== 'natural_earth') },
-    attribution: VECTOR_ATTRIBUTION
+  new CampusGL({
+    style: basemapStyle(style),
+    attribution: VECTOR_ATTRIBUTION,
+    updateInterval: 150,
+    padding: 0.25,
+    pixelRatio: GL_PIXEL_RATIO,
   }).addTo(map);
   // Labels live in their own pane above the hexes; the tile pane's invert filter would also distort their colours.
-  L.maplibreGL({ style: labelStyle(style), pane: 'labelPane', interactive: false }).addTo(map);
+  new CampusGL({
+    style: labelStyle(style),
+    pane: 'labelPane',
+    interactive: false,
+    padding: 0.25,
+    pixelRatio: GL_PIXEL_RATIO,
+    redrawOnMoveEnd: true,
+  }).addTo(map);
 }
 
 loadVectorBasemap().catch(error => {
@@ -115,6 +150,7 @@ loadVectorBasemap().catch(error => {
 export const layerMap = {};
 export const incidentHexRenderer = L.svg({ pane: 'incidentPane' });
 export const reportHexRenderer = L.svg({ pane: 'reportPane' });
+export const pickPreviewRenderer = L.svg({ pane: 'pickPreviewPane' });
 const trackRenderer = L.canvas({ pane: 'trackPane' });
 export const incidentHexLayer = L.layerGroup().addTo(map);
 layerMap.incident = incidentHexLayer;

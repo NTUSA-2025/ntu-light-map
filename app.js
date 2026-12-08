@@ -1,6 +1,6 @@
 import { dom } from './js/dom.js';
 import { state } from './js/state.js';
-import { map, reportHexRenderer, makeToggle, loadCampusBoundary, loadMapLayers, loadTrackLayer } from './js/map.js';
+import { map, reportHexRenderer, pickPreviewRenderer, makeToggle, loadCampusBoundary, loadMapLayers, loadTrackLayer } from './js/map.js';
 import { searchPlaces, nearestPlace } from './js/places.js';
 import { renderIncidents } from './js/render.js';
 import { findReportHexForCoords } from './js/utils.js';
@@ -257,8 +257,8 @@ function updatePickPreview() {
     if (feature) {
       pickPreviewFeature = feature;
       pickPreviewLayer = L.geoJSON(feature, {
-        pane: 'reportPane',
-        renderer: reportHexRenderer,
+        pane: 'pickPreviewPane',
+        renderer: pickPreviewRenderer,
         interactive: false,
         className: 'pick-preview-cell',
         style: { color: '#F0997B', weight: 2.5, opacity: 1, fillColor: '#D85A30', fillOpacity: 0.35 }

@@ -217,12 +217,91 @@ function showReport() {
   if (state.reportHexLayer && !map.hasLayer(state.reportHexLayer)) state.reportHexLayer.addTo(map);
 }
 
+// On phones a hex is ~9px at campus zoom, so picking is two-step: a tap zooms in, then a centre crosshair chooses the hex.
+const PICK_ZOOM = 18;
+const pickCrosshair = document.getElementById('pick-crosshair');
+const btnPickConfirm = document.getElementById('btn-pick-confirm');
+const reportHintText = document.getElementById('report-hint-text');
+const isMobileViewport = () => window.matchMedia('(max-width: 760px)').matches;
+let mobilePickActive = false;
+let pickPreviewFeature = null;
+let pickPreviewLayer = null;
+let pickPreviewFrame = 0;
+
+function isPrecisePickZoom() {
+  return map.getZoom() >= PICK_ZOOM - 0.25;
+}
+
+function clearPickPreview() {
+  pickPreviewLayer?.remove();
+  pickPreviewLayer = null;
+  pickPreviewFeature = null;
+}
+
+function updatePickPreview() {
+  pickPreviewFrame = 0;
+  if (!mobilePickActive) return;
+  const precise = isPrecisePickZoom();
+  pickCrosshair.hidden = !precise;
+  btnPickConfirm.hidden = !precise;
+  reportHint.classList.toggle('precise', precise);
+  reportHintText.textContent = precise ? '移動地圖，讓準星對準發生地點' : '點選大概位置，地圖會放大';
+
+  const center = map.getCenter();
+  const feature = precise
+    ? findReportHexForCoords(center.lat, center.lng, Array.from(state.reportHexFeatureById.values()))
+    : null;
+  if (feature !== pickPreviewFeature) {
+    clearPickPreview();
+    if (feature) {
+      pickPreviewFeature = feature;
+      pickPreviewLayer = L.geoJSON(feature, {
+        pane: 'reportPane',
+        renderer: reportHexRenderer,
+        interactive: false,
+        style: { color: '#F0997B', weight: 2.5, opacity: 1, fillColor: '#D85A30', fillOpacity: 0.35 }
+      }).addTo(map);
+    }
+  }
+  btnPickConfirm.disabled = !pickPreviewFeature;
+}
+
+function schedulePickPreview() {
+  if (mobilePickActive && !pickPreviewFrame) pickPreviewFrame = requestAnimationFrame(updatePickPreview);
+}
+
+map.on('move zoomend', schedulePickPreview);
+
+function handleReportHexClick(feature, layer, event) {
+  if (!mobilePickActive) {
+    selectReportHex(feature, layer);
+    return;
+  }
+  const target = event?.latlng || layer.getBounds().getCenter();
+  if (isPrecisePickZoom()) {
+    map.panTo(layer.getBounds().getCenter());
+  } else {
+    map.flyTo(target, PICK_ZOOM, { duration: 0.6 });
+  }
+}
+
 function setReportPickMode(active) {
   const pickActive = Boolean(active);
-  const hideDialogForPicking = pickActive && window.matchMedia('(max-width: 760px)').matches;
+  const hideDialogForPicking = pickActive && isMobileViewport();
   incDialog.classList.toggle('pick-mode', hideDialogForPicking);
   reportHint.classList.toggle('show', pickActive);
   map.getContainer().classList.toggle('report-picking', pickActive);
+
+  mobilePickActive = hideDialogForPicking;
+  if (mobilePickActive) {
+    updatePickPreview();
+    return;
+  }
+  clearPickPreview();
+  pickCrosshair.hidden = true;
+  btnPickConfirm.hidden = true;
+  reportHint.classList.remove('precise');
+  reportHintText.textContent = '點選地圖上的六角區域';
 }
 
 function closeDialog() {
@@ -502,6 +581,12 @@ async function beginIncidentFlow() {
 incFab.addEventListener('click', beginIncidentFlow);
 dlgClose.addEventListener('click', closeDialog);
 btnPickCancel.addEventListener('click', closeDialog);
+btnPickConfirm.addEventListener('click', () => {
+  const feature = pickPreviewFeature;
+  if (!feature) return;
+  const bounds = L.geoJSON(feature).getBounds();
+  selectReportHex(feature, { getBounds: () => bounds });
+});
 btnCancel.addEventListener('click', closeDialog);
 btnGps.addEventListener('click', () => requestUserLocation({ pan: true }));
 if (btnPickGps) {
@@ -724,7 +809,7 @@ btnSubmit.addEventListener('click', async () => {
 
 refreshAuthSession();
 const campusBoundsReady = loadCampusBoundary();
-loadMapLayers(selectReportHex, hexTooltip).then(() => loadIncidents()).then(async () => {
+loadMapLayers(handleReportHexClick, hexTooltip).then(() => loadIncidents()).then(async () => {
   await campusBoundsReady;
   focusReportHexFromQuery();
   if (window.location.hash === '#new-incident') {

@@ -1201,6 +1201,47 @@ html.report-dialog-open #btn-gps {
   transform: translateY(-1px);
 }
 
+.report-hint-confirm {
+  min-height: 48px;
+  border: 0;
+  border-radius: var(--ui-radius);
+  background: var(--cyan);
+  color: #071012;
+  cursor: pointer;
+  font-family: var(--font);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.report-hint-confirm:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+#pick-crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 640;
+  width: 44px;
+  height: 44px;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+#pick-crosshair::before,
+#pick-crosshair::after {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  content: '';
+  background: var(--ink);
+  box-shadow: 0 0 0 1px rgba(7, 10, 13, 0.8);
+}
+
+#pick-crosshair::before { width: 2px; height: 44px; }
+#pick-crosshair::after { width: 44px; height: 2px; }
+
 
 #inc-actions-group {
   position: fixed;
@@ -2053,6 +2094,7 @@ html.report-dialog-open #btn-gps {
     align-items: stretch;
     gap: 8px;
   }
+  .report-hint-confirm { grid-column: 1 / -1; }
 
   .report-hint-gps,
   .report-hint-cancel {

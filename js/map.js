@@ -302,7 +302,7 @@ export async function loadMapLayers(onSelectReportHex, hexTooltip) {
       fillOpacity: 0.035
     },
     onEachFeature: (feature, layer) => {
-      layer.on('click', () => onSelectReportHex(feature, layer));
+      layer.on('click', event => onSelectReportHex(feature, layer, event));
       layer.on('mouseover', () => layer.setStyle({
         color: '#f0997b',
         opacity: 0.95,

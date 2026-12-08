@@ -233,26 +233,55 @@ const getColor = value => value == null
       : value < 10 ? ramp[2]
         : value < 15 ? ramp[3]
           : ramp[4];
-// The lowest band is almost black, so it gets a light outline to stand apart from the dark basemap.
+// The lowest band is almost black. Zoomed in it keeps its dark fill and gets a light outline; zoomed out a
+// hex is under ~13px, where that outline reads as noise, so overview cells get a lifted slate fill instead.
 const LOW_LUX_OUTLINE = '#b4bfdc';
+const LOW_LUX_OVERVIEW_FILL = '#343a4b';
+const LOW_LUX_DETAIL_ZOOM = 16.5;
 const isLowLux = value => value != null && value < 2;
+const isLowLuxDetail = () => map.getZoom() >= LOW_LUX_DETAIL_ZOOM;
+
+// Hexes and legend switch through CSS on this class; the canvas track dots are restyled in loadTrackLayer.
+function syncLowLuxMode() {
+  document.documentElement.classList.toggle('lux-overview', !isLowLuxDetail());
+}
+map.on('zoomend', syncLowLuxMode);
+syncLowLuxMode();
+
+const lowLuxDotStyle = detail => (detail
+  ? { stroke: true, fillColor: ramp[0] }
+  : { stroke: false, fillColor: LOW_LUX_OVERVIEW_FILL });
 
 export async function loadTrackLayer() {
   const response = await fetch(assetUrl('/data/lux_survey_track.geojson'));
   if (!response.ok) throw new Error(`Track layer request failed: ${response.status}`);
   const geoTrack = await response.json();
+  const lowDots = [];
+  let detail = isLowLuxDetail();
+  map.on('zoomend', () => {
+    if (isLowLuxDetail() === detail) return;
+    detail = !detail;
+    const style = lowLuxDotStyle(detail);
+    lowDots.forEach(dot => dot.setStyle(style));
+  });
   return L.geoJSON(geoTrack, {
     pane: 'trackPane',
-    pointToLayer: (feature, latlng) => L.circleMarker(latlng, {
-      pane: 'trackPane',
-      renderer: trackRenderer,
-      radius: 2.5,
-      stroke: isLowLux(feature.properties.lux),
-      color: LOW_LUX_OUTLINE,
-      weight: 0.8,
-      fillOpacity: 0.9,
-      fillColor: getColor(feature.properties.lux)
-    }),
+    pointToLayer: (feature, latlng) => {
+      const low = isLowLux(feature.properties.lux);
+      const dot = L.circleMarker(latlng, {
+        pane: 'trackPane',
+        renderer: trackRenderer,
+        radius: 2.5,
+        stroke: false,
+        color: LOW_LUX_OUTLINE,
+        weight: 0.8,
+        fillOpacity: 0.9,
+        fillColor: getColor(feature.properties.lux),
+        ...(low ? lowLuxDotStyle(detail) : {}),
+      });
+      if (low) lowDots.push(dot);
+      return dot;
+    },
     onEachFeature: (feature, layer) => {
       const { t, lux } = feature.properties;
       layer.on('mouseover', () => {
@@ -295,7 +324,8 @@ export async function loadMapLayers(onSelectReportHex, hexTooltip) {
         weight: low ? 1 : 0.25,
         opacity: low ? 0.85 : 1,
         fillColor: getColor(record.value),
-        fillOpacity: 0.9
+        fillOpacity: 0.9,
+        ...(low ? { className: 'low-lux-cell' } : {})
       };
     },
     onEachFeature: (feature, layer) => {

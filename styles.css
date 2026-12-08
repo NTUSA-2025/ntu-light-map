@@ -909,6 +909,19 @@ html.report-dialog-open #btn-gps {
   box-shadow: inset 0 0 0 1px #b4bfdc;
 }
 
+/* Zoomed out, 0-2 lux hexes are too small for an outline; CSS overrides the SVG attributes with a lifted fill. */
+html.lux-overview .low-lux-cell {
+  fill: #343a4b;
+  stroke: rgba(6, 10, 18, 0.55);
+  stroke-width: 0.25px;
+  stroke-opacity: 1;
+}
+
+html.lux-overview .map-legend-swatch.is-low-lux {
+  background: #343a4b !important;
+  box-shadow: none;
+}
+
 .map-legend-subswatches {
   display: inline-flex;
   align-items: center;

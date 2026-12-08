@@ -259,6 +259,7 @@ function updatePickPreview() {
         pane: 'reportPane',
         renderer: reportHexRenderer,
         interactive: false,
+        className: 'pick-preview-cell',
         style: { color: '#F0997B', weight: 2.5, opacity: 1, fillColor: '#D85A30', fillOpacity: 0.35 }
       }).addTo(map);
     }

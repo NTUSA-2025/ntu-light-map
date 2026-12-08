@@ -1205,6 +1205,24 @@ html.pick-moving #pick-bar {
   pointer-events: none;
 }
 
+/* While picking, hexes hide during a drag so the streets and place names underneath stay readable;
+   only the targeted hex under the crosshair remains. */
+.leaflet-brightness-pane,
+.leaflet-safety-pane,
+.leaflet-incident-pane,
+.leaflet-protect-pane,
+.leaflet-report-pane path {
+  transition: opacity 0.15s ease;
+}
+
+html.pick-moving .leaflet-brightness-pane,
+html.pick-moving .leaflet-safety-pane,
+html.pick-moving .leaflet-incident-pane,
+html.pick-moving .leaflet-protect-pane,
+html.pick-moving .leaflet-report-pane path:not(.pick-preview-cell) {
+  opacity: 0;
+}
+
 #pick-bar {
   position: absolute;
   bottom: calc(28px + env(safe-area-inset-bottom));

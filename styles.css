@@ -1093,6 +1093,7 @@ html.report-dialog-open #btn-gps {
   display: none;
   min-width: min(360px, calc(100vw - 60px));
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 14px;
   padding: 10px 12px 10px 14px;
@@ -1194,6 +1195,78 @@ html.report-dialog-open #btn-gps {
   border-color: var(--orange);
   background: rgba(240, 153, 123, 0.16);
   transform: translateY(-1px);
+}
+
+.report-hint-search {
+  flex-basis: 100%;
+  min-width: 0;
+}
+
+#place-search {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid rgba(232, 236, 234, 0.2);
+  border-radius: var(--ui-radius);
+  background: rgba(7, 10, 13, 0.6);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.875rem;
+  outline: none;
+}
+
+#place-search:focus {
+  border-color: var(--cyan);
+}
+
+#place-search::placeholder {
+  color: var(--ink-dim);
+}
+
+#place-results {
+  display: grid;
+  gap: 2px;
+  max-height: 40vh;
+  margin: 6px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+#place-results[hidden] { display: none; }
+
+#place-results button {
+  display: flex;
+  width: 100%;
+  min-height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--ui-radius);
+  background: rgba(232, 236, 234, 0.05);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+#place-results button:hover,
+#place-results button:focus-visible {
+  background: rgba(156, 231, 216, 0.14);
+}
+
+#place-results small {
+  flex-shrink: 0;
+  color: var(--ink-dim);
+  font-size: 0.75rem;
+}
+
+.place-results-empty {
+  padding: 8px 10px;
+  color: var(--ink-dim);
 }
 
 #inc-dialog.show.pick-mode { display: none; }
@@ -1485,6 +1558,8 @@ html.pick-moving .leaflet-report-pane path:not(.pick-preview-cell) {
   font-size: 0.6875rem;
   line-height: 1.45;
 }
+
+.dlg-status:empty { display: none; }
 
 .dlg-status::before {
   width: 4px;
@@ -2167,9 +2242,11 @@ html.pick-moving .leaflet-report-pane path:not(.pick-preview-cell) {
 
   #auth-email,
   #auth-code,
-  #inc-desc {
+  #inc-desc,
+  #place-search {
     font-size: 16px;
   }
+  #place-search { min-height: 44px; }
 
   .dlg-close { width: 48px; height: 48px; }
   .btn-pri,

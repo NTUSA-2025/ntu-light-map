@@ -34,87 +34,68 @@ map.getPane('labelPane').style.pointerEvents = 'none';
 
 const VECTOR_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 const VECTOR_ATTRIBUTION = '&copy; <a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://www.openmaptiles.org/">OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-// Leaflet zoom is one level above MapLibre zoom here; these minzooms keep the campus overview to main roads and landmarks.
-const LABEL_LAYER_MINZOOM = {
+// Leaflet zoom is one level above MapLibre zoom here; these minzooms keep the campus overview to main roads.
+const ROAD_LABEL_MINZOOM = {
   'highway-name-major': 13,
   'highway-name-minor': 16.5,
   'highway-name-path': 17,
-  'poi_r1': 15,
-  'poi_r7': 16.5,
-  'poi_r20': 17.5,
-  'water_name_point_label': 14,
 };
 const CHINESE_NAME = ['coalesce', ['get', 'name:nonlatin'], ['get', 'name']];
-// The whole map is the campus, so its own name only clutters the middle of the view.
-const HIDDEN_LABELS = ['國立臺灣大學', '國立台灣大學'];
-const PLACE_LABEL_LAYERS = ['poi_r1', 'poi_r7', 'poi_r20', 'water_name_point_label'];
-// Campus bounding box with a small margin; place names outside it only add noise around the map.
-const CAMPUS_AREA = {
-  type: 'Polygon',
-  coordinates: [[
-    [121.5322, 25.0109], [121.5469, 25.0109], [121.5469, 25.0229], [121.5322, 25.0229], [121.5322, 25.0109],
-  ]],
+const LABEL_FONT = ['Noto Sans Regular'];
+const LABEL_HALO = {
+  'text-halo-color': 'rgba(7, 10, 13, 0.92)',
+  'text-halo-width': 1.4,
+  'text-halo-blur': 0.4,
 };
+// Lower keys win label collisions, so landmarks survive at crowded zooms.
+const PLACE_SORT_KEY = ['match', ['get', 'category'],
+  'landmark', 0, 'building', 1, 'department', 2, 'sport', 3, 'food', 4, 5];
 
-// Street and place names in Chinese only, muted to sit quietly over the brightness hexes.
+// Road names come from the basemap; place names come from the curated campus list in data/campus_places.geojson.
 function labelStyle(style) {
-  const layers = style.layers
-    .filter(layer => layer.id in LABEL_LAYER_MINZOOM)
-    .map(layer => {
-      const { 'icon-image': _icon, 'text-anchor': _anchor, 'text-offset': _offset, ...layout } = layer.layout || {};
-      const isRoad = layer.id.startsWith('highway');
-      // Unnamed POIs carry no useful text.
-      const filter = [
-        'all',
-        layer.filter,
-        ['to-boolean', CHINESE_NAME],
-        ['!', ['in', CHINESE_NAME, ['literal', HIDDEN_LABELS]]],
-      ];
-      return {
-        ...layer,
-        minzoom: LABEL_LAYER_MINZOOM[layer.id],
-        filter: isRoad ? filter : [...filter, ['within', CAMPUS_AREA]],
-        layout: {
-          ...layout,
-          'text-field': CHINESE_NAME,
-          'text-font': ['Noto Sans Regular'],
-          'text-size': isRoad ? 11 : 12,
-          'text-letter-spacing': 0.04,
-          'text-max-width': 7,
-          ...(isRoad ? {} : { 'text-anchor': 'center' }),
-        },
-        paint: {
-          'text-color': isRoad ? 'rgba(200, 206, 203, 0.62)' : 'rgba(225, 229, 226, 0.78)',
-          'text-halo-color': 'rgba(7, 10, 13, 0.92)',
-          'text-halo-width': 1.4,
-          'text-halo-blur': 0.4,
-        },
-      };
-    });
-  return { ...style, layers };
-}
-
-let labelMap = null;
-
-// Name of the closest rendered campus place label to a location, for "確認位置 · 總圖書館附近".
-// The GL canvas is padded beyond the Leaflet container, so project the location in GL space.
-export function nearestPlaceName(latlng, radius = 90) {
-  if (!labelMap?.isStyleLoaded()) return null;
-  const point = labelMap.project([latlng.lng, latlng.lat]);
-  const layers = PLACE_LABEL_LAYERS.filter(id => labelMap.getLayer(id));
-  const features = labelMap.queryRenderedFeatures(
-    [[point.x - radius, point.y - radius], [point.x + radius, point.y + radius]],
-    { layers },
-  );
-  let best = null;
-  for (const feature of features) {
-    const name = feature.properties?.['name:nonlatin'] || feature.properties?.name;
-    if (!name || feature.geometry.type !== 'Point') continue;
-    const p = labelMap.project(feature.geometry.coordinates);
-    const distance = Math.hypot(p.x - point.x, p.y - point.y);
-    if (!best || distance < best.distance) best = { name, distance };
-  }
-  return best?.name ?? null;
+  const roadLayers = style.layers
+    .filter(layer => layer.id in ROAD_LABEL_MINZOOM)
+    .map(layer => ({
+      ...layer,
+      minzoom: ROAD_LABEL_MINZOOM[layer.id],
+      filter: ['all', layer.filter, ['to-boolean', CHINESE_NAME]],
+      layout: {
+        ...layer.layout,
+        'text-field': CHINESE_NAME,
+        'text-font': LABEL_FONT,
+        'text-size': 11,
+        'text-letter-spacing': 0.04,
+      },
+      paint: { 'text-color': 'rgba(200, 206, 203, 0.62)', ...LABEL_HALO },
+    }));
+  const placeLayer = {
+    id: 'campus-places',
+    type: 'symbol',
+    source: 'campus-places',
+    minzoom: 15,
+    filter: ['>=', ['zoom'], ['get', 'minzoom']],
+    layout: {
+      'text-field': ['get', 'name'],
+      'text-font': LABEL_FONT,
+      'text-size': ['match', ['get', 'category'], 'landmark', 12.5, 11.5],
+      'text-letter-spacing': 0.04,
+      'text-max-width': 7,
+      'text-anchor': 'center',
+      'symbol-sort-key': PLACE_SORT_KEY,
+    },
+    paint: { 'text-color': 'rgba(225, 229, 226, 0.78)', ...LABEL_HALO },
+  };
+  return {
+    ...style,
+    sources: {
+      ...style.sources,
+      'campus-places': {
+        type: 'geojson',
+        data: new URL(assetUrl('/data/campus_places.geojson'), location.href).href,
+      },
+    },
+    layers: [...roadLayers, placeLayer],
+  };
 }
 
 async function loadVectorBasemap() {
@@ -124,8 +105,7 @@ async function loadVectorBasemap() {
     attribution: VECTOR_ATTRIBUTION
   }).addTo(map);
   // Labels live in their own pane above the hexes; the tile pane's invert filter would also distort their colours.
-  const labels = L.maplibreGL({ style: labelStyle(style), pane: 'labelPane', interactive: false }).addTo(map);
-  labelMap = labels.getMaplibreMap();
+  L.maplibreGL({ style: labelStyle(style), pane: 'labelPane', interactive: false }).addTo(map);
 }
 
 loadVectorBasemap().catch(error => {

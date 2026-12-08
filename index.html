@@ -279,6 +279,10 @@
         </button>
         <button class="report-hint-cancel" id="btn-pick-cancel" type="button">取消</button>
       </div>
+      <div class="report-hint-search">
+        <input id="place-search" type="search" placeholder="搜尋地點，例如總圖、活大、化工系" autocomplete="off" enterkeyhint="search" aria-label="搜尋地點" aria-controls="place-results">
+        <ul id="place-results" role="listbox" aria-label="地點搜尋結果" hidden></ul>
+      </div>
     </div>
     <div id="map"></div>
     <div id="pick-crosshair" aria-hidden="true" hidden></div>
@@ -328,7 +332,6 @@
     <div id="inc-dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
       <div class="dlg-head">
         <div class="dlg-head-copy">
-          <span class="dlg-head-kicker">SAFETY REPORT</span>
           <span class="dlg-head-title" id="dlg-title">回報安全事件</span>
         </div>
         <button class="dlg-close" id="dlg-close" type="button" aria-label="關閉">×</button>
@@ -388,11 +391,10 @@
             </div>
             <button class="btn-sec report-reselect" id="btn-reselect" type="button" disabled>重新選擇</button>
           </div>
-          <div class="dlg-status" id="report-status">請在地圖上點選回報區</div>
+          <div class="dlg-status" id="report-status"></div>
           <div class="dlg-field reporter-email-field">
             <label for="reporter-email">回報人 Email</label>
             <input id="reporter-email" type="email" readonly aria-readonly="true" autocomplete="email" />
-            <small class="dlg-field-help">使用已驗證的 NTU Email 紀錄</small>
           </div>
           <div class="dlg-field">
             <span class="dlg-field-label">事件類型</span>
@@ -428,7 +430,6 @@
             <input id="followup-consent" type="checkbox" role="switch" />
             <span class="followup-consent-copy">
               <strong>是否同意學權部後續聯繫關心？</strong>
-              <small>不同意仍可正常送出回報</small>
             </span>
             <span class="followup-switch-track" aria-hidden="true"></span>
           </label>

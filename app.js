@@ -1,6 +1,7 @@
 import { dom } from './js/dom.js';
 import { state } from './js/state.js';
-import { map, reportHexRenderer, makeToggle, loadCampusBoundary, loadMapLayers, loadTrackLayer, nearestPlaceName } from './js/map.js';
+import { map, reportHexRenderer, makeToggle, loadCampusBoundary, loadMapLayers, loadTrackLayer } from './js/map.js';
+import { searchPlaces, nearestPlace } from './js/places.js';
 import { renderIncidents } from './js/render.js';
 import { findReportHexForCoords } from './js/utils.js';
 
@@ -270,8 +271,7 @@ function updatePickPreview() {
   } else if (!pickPreviewFeature) {
     btnPickConfirm.textContent = '移動地圖，將準星對準可回報的區域';
   } else {
-    // OSM names such as "傅鐘 (往城中校區)" carry stop notes that read badly in the button.
-    const place = nearestPlaceName(center)?.replace(/\s*[（(][^）)]*[）)]\s*/g, '').trim();
+    const place = nearestPlace(center)?.name;
     btnPickConfirm.textContent = `確認位置 · ${place ? `${place}附近` : `Hex ${pickPreviewFeature.properties.id}`}`;
   }
 }
@@ -300,6 +300,71 @@ function handleReportHexClick(feature, layer, event) {
   }
 }
 
+const placeSearch = document.getElementById('place-search');
+const placeResults = document.getElementById('place-results');
+const PLACE_CATEGORY_LABEL = {
+  landmark: '地標', building: '建築', department: '系所', sport: '運動', food: '餐飲', bus: '公車站',
+};
+let placeMatches = [];
+
+function renderPlaceResults() {
+  const query = placeSearch.value.trim();
+  placeMatches = searchPlaces(query);
+  placeResults.replaceChildren();
+  placeResults.hidden = !query;
+  if (!query) return;
+  if (!placeMatches.length) {
+    const empty = document.createElement('li');
+    empty.className = 'place-results-empty';
+    empty.textContent = '找不到符合的地點';
+    placeResults.append(empty);
+    return;
+  }
+  placeMatches.forEach((place, index) => {
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('role', 'option');
+    button.dataset.index = String(index);
+    const name = document.createElement('span');
+    name.textContent = place.name;
+    const category = document.createElement('small');
+    category.textContent = PLACE_CATEGORY_LABEL[place.category] || '';
+    button.append(name, category);
+    item.append(button);
+    placeResults.append(item);
+  });
+}
+
+function resetPlaceSearch() {
+  placeSearch.value = '';
+  placeMatches = [];
+  placeResults.replaceChildren();
+  placeResults.hidden = true;
+}
+
+// Jump straight to the crosshair step at the chosen place.
+function goToPlace(place) {
+  if (!place) return;
+  resetPlaceSearch();
+  placeSearch.blur();
+  map.flyTo([place.lat, place.lng], PICK_ZOOM, { duration: 0.8 });
+}
+
+placeSearch.addEventListener('input', renderPlaceResults);
+placeSearch.addEventListener('keydown', event => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    goToPlace(placeMatches[0]);
+  } else if (event.key === 'Escape') {
+    resetPlaceSearch();
+  }
+});
+placeResults.addEventListener('click', event => {
+  const button = event.target.closest('button[data-index]');
+  if (button) goToPlace(placeMatches[Number(button.dataset.index)]);
+});
+
 // Narrow desktop windows put the left-hand dialog over the map centre, where the crosshair sits.
 function dialogCoversPickCenter() {
   incDialog.classList.remove('pick-mode');
@@ -323,6 +388,7 @@ function setReportPickMode(active) {
     return;
   }
   clearPickPreview();
+  resetPlaceSearch();
   pickCrosshair.hidden = true;
   pickBar.hidden = true;
 }
@@ -343,7 +409,7 @@ function closeDialog() {
   updateDescriptionCount();
   setAuthStep('email');
   updateSubmitState();
-  setStatus(reportStatus, '請在地圖上點選回報區');
+  setStatus(reportStatus, '');
   if (state.reportHexLayer && map.hasLayer(state.reportHexLayer)) map.removeLayer(state.reportHexLayer);
 }
 
@@ -384,7 +450,7 @@ function selectReportHex(feature, layer) {
   btnReselect.disabled = false;
   setReportStep('details');
 
-  setStatus(reportStatus, `已選回報區 ${id}`, 'ok');
+  setStatus(reportStatus, '');
   updateSubmitState();
 }
 function updateUserLocationMarker(lat, lng, accuracy) {
@@ -605,7 +671,7 @@ if (btnPickGps) {
 btnReselect.addEventListener('click', () => {
   if (!state.authSession?.authenticated) return;
   clearSelectedReportHex();
-  setStatus(reportStatus, '請重新選擇回報區');
+  setStatus(reportStatus, '');
   setReportPickMode(true);
 });
 incDesc.addEventListener('input', () => {
@@ -756,7 +822,7 @@ btnVerifyCode.addEventListener('click', async () => {
     setStatus(authStatus, '驗證完成', 'ok');
     showReport();
     setReportPickMode(true);
-    setStatus(reportStatus, '請在地圖上點選回報區');
+    setStatus(reportStatus, '');
   } catch {
     setStatus(authStatus, '驗證失敗', 'err');
   } finally {

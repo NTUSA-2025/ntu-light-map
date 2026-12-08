@@ -233,6 +233,9 @@ const getColor = value => value == null
       : value < 10 ? ramp[2]
         : value < 15 ? ramp[3]
           : ramp[4];
+// The lowest band is almost black, so it gets a light outline to stand apart from the dark basemap.
+const LOW_LUX_OUTLINE = '#b4bfdc';
+const isLowLux = value => value != null && value < 2;
 
 export async function loadTrackLayer() {
   const response = await fetch(assetUrl('/data/lux_survey_track.geojson'));
@@ -244,7 +247,9 @@ export async function loadTrackLayer() {
       pane: 'trackPane',
       renderer: trackRenderer,
       radius: 2.5,
-      stroke: false,
+      stroke: isLowLux(feature.properties.lux),
+      color: LOW_LUX_OUTLINE,
+      weight: 0.8,
       fillOpacity: 0.9,
       fillColor: getColor(feature.properties.lux)
     }),
@@ -284,9 +289,11 @@ export async function loadMapLayers(onSelectReportHex, hexTooltip) {
     pane: 'brightnessPane',
     style: feature => {
       const record = readBrightnessRecord(feature);
+      const low = isLowLux(record.value);
       return {
-        color: 'rgba(6,10,18,.55)',
-        weight: 0.25,
+        color: low ? LOW_LUX_OUTLINE : 'rgba(6,10,18,.55)',
+        weight: low ? 1 : 0.25,
+        opacity: low ? 0.85 : 1,
         fillColor: getColor(record.value),
         fillOpacity: 0.9
       };

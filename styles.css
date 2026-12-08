@@ -903,6 +903,12 @@ html.report-dialog-open #btn-gps {
   height: 5px;
   flex-shrink: 0;
 }
+
+/* Matches the outline drawn around 0-2 lux hexes on the map. */
+.map-legend-swatch.is-low-lux {
+  box-shadow: inset 0 0 0 1px #b4bfdc;
+}
+
 .map-legend-subswatches {
   display: inline-flex;
   align-items: center;

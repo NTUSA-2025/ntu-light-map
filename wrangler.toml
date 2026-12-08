@@ -15,3 +15,16 @@ SMTP_USER = "light-map@ntusa.ntu.edu.tw"
 SMTP_FROM = "light-map@ntusa.ntu.edu.tw"
 FOLLOWUP_NOTIFY_EMAIL = "studentrights@ntusa.ntu.edu.tw"
 ADMIN_GROUP_EMAILS = "studentrights@ntusa.ntu.edu.tw,infor@ntusa.ntu.edu.tw"
+
+# Branch previews get no database, so a preview can never read or write production reports.
+# Pages does not inherit vars into an environment that overrides bindings, so they are repeated.
+[env.preview]
+d1_databases = []
+
+[env.preview.vars]
+SMTP_HOST = "smtp.gmail.com"
+SMTP_PORT = "465"
+SMTP_USER = "light-map@ntusa.ntu.edu.tw"
+SMTP_FROM = "light-map@ntusa.ntu.edu.tw"
+FOLLOWUP_NOTIFY_EMAIL = "studentrights@ntusa.ntu.edu.tw"
+ADMIN_GROUP_EMAILS = "studentrights@ntusa.ntu.edu.tw,infor@ntusa.ntu.edu.tw"

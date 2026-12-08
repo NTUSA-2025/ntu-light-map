@@ -455,31 +455,29 @@ function requestUserLocation({ pan = true, onFound = null, onError = null } = {}
 }
 
 function selectHexByCurrentLocation() {
+  const mobile = mobilePickActive;
   requestUserLocation({
-    pan: true,
+    pan: !mobile,
     onFound: ({ lat, lng }) => {
+      // The user may have cancelled or picked by hand while the location was being resolved.
+      if (!reportHint.classList.contains('show')) return;
       const features = Array.from(state.reportHexFeatureById.values());
       const targetFeature = findReportHexForCoords(lat, lng, features);
-      if (targetFeature) {
-        // Find layer corresponding to this feature
-        let targetLayer = null;
-        if (state.reportHexLayer) {
-          state.reportHexLayer.eachLayer(l => {
-            if (l.feature?.properties?.id === targetFeature.properties.id) {
-              targetLayer = l;
-            }
-          });
-        }
-        if (targetLayer) {
-          selectReportHex(targetFeature, targetLayer);
-        } else {
-          // Synthetic fallback
-          const bounds = L.geoJSON(targetFeature).getBounds();
-          selectReportHex(targetFeature, { getBounds: () => bounds });
-        }
-      } else {
+      if (!targetFeature) {
         alert('目前位置不在台大校園回報區內，請手動點選地圖上的六角格');
+        return;
       }
+      if (mobile) {
+        // Phones go straight to the crosshair step so the user can still adjust before confirming.
+        map.flyTo([lat, lng], PICK_ZOOM, { duration: 0.8 });
+        return;
+      }
+      let targetLayer = null;
+      state.reportHexLayer?.eachLayer(l => {
+        if (l.feature?.properties?.id === targetFeature.properties.id) targetLayer = l;
+      });
+      const bounds = targetLayer ? null : L.geoJSON(targetFeature).getBounds();
+      selectReportHex(targetFeature, targetLayer || { getBounds: () => bounds });
     },
     onError: msg => {
       alert(msg);

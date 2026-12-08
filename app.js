@@ -217,13 +217,13 @@ function showReport() {
   if (state.reportHexLayer && !map.hasLayer(state.reportHexLayer)) state.reportHexLayer.addTo(map);
 }
 
-// On phones a hex is ~9px at campus zoom, so picking is two-step: a tap zooms in, then a centre crosshair chooses the hex.
+// A hex is only ~9px at campus zoom, so picking is two-step everywhere: a click zooms in, then a centre crosshair chooses the hex.
 const PICK_ZOOM = 18;
 const pickCrosshair = document.getElementById('pick-crosshair');
 const btnPickConfirm = document.getElementById('btn-pick-confirm');
 const reportHintText = document.getElementById('report-hint-text');
 const isMobileViewport = () => window.matchMedia('(max-width: 760px)').matches;
-let mobilePickActive = false;
+let twoStepPickActive = false;
 let pickPreviewFeature = null;
 let pickPreviewLayer = null;
 let pickPreviewFrame = 0;
@@ -240,7 +240,7 @@ function clearPickPreview() {
 
 function updatePickPreview() {
   pickPreviewFrame = 0;
-  if (!mobilePickActive) return;
+  if (!twoStepPickActive) return;
   const precise = isPrecisePickZoom();
   pickCrosshair.hidden = !precise;
   btnPickConfirm.hidden = !precise;
@@ -267,13 +267,13 @@ function updatePickPreview() {
 }
 
 function schedulePickPreview() {
-  if (mobilePickActive && !pickPreviewFrame) pickPreviewFrame = requestAnimationFrame(updatePickPreview);
+  if (twoStepPickActive && !pickPreviewFrame) pickPreviewFrame = requestAnimationFrame(updatePickPreview);
 }
 
 map.on('move zoomend', schedulePickPreview);
 
 function handleReportHexClick(feature, layer, event) {
-  if (!mobilePickActive) {
+  if (!twoStepPickActive) {
     selectReportHex(feature, layer);
     return;
   }
@@ -292,8 +292,8 @@ function setReportPickMode(active) {
   reportHint.classList.toggle('show', pickActive);
   map.getContainer().classList.toggle('report-picking', pickActive);
 
-  mobilePickActive = hideDialogForPicking;
-  if (mobilePickActive) {
+  twoStepPickActive = pickActive;
+  if (twoStepPickActive) {
     updatePickPreview();
     return;
   }
@@ -455,29 +455,18 @@ function requestUserLocation({ pan = true, onFound = null, onError = null } = {}
 }
 
 function selectHexByCurrentLocation() {
-  const mobile = mobilePickActive;
   requestUserLocation({
-    pan: !mobile,
+    pan: false,
     onFound: ({ lat, lng }) => {
       // The user may have cancelled or picked by hand while the location was being resolved.
       if (!reportHint.classList.contains('show')) return;
       const features = Array.from(state.reportHexFeatureById.values());
-      const targetFeature = findReportHexForCoords(lat, lng, features);
-      if (!targetFeature) {
+      if (!findReportHexForCoords(lat, lng, features)) {
         alert('目前位置不在台大校園回報區內，請手動點選地圖上的六角格');
         return;
       }
-      if (mobile) {
-        // Phones go straight to the crosshair step so the user can still adjust before confirming.
-        map.flyTo([lat, lng], PICK_ZOOM, { duration: 0.8 });
-        return;
-      }
-      let targetLayer = null;
-      state.reportHexLayer?.eachLayer(l => {
-        if (l.feature?.properties?.id === targetFeature.properties.id) targetLayer = l;
-      });
-      const bounds = targetLayer ? null : L.geoJSON(targetFeature).getBounds();
-      selectReportHex(targetFeature, targetLayer || { getBounds: () => bounds });
+      // Jump straight to the crosshair step so the user can still adjust before confirming.
+      map.flyTo([lat, lng], PICK_ZOOM, { duration: 0.8 });
     },
     onError: msg => {
       alert(msg);

@@ -35,16 +35,24 @@ map.createPane('labelPane');    map.getPane('labelPane').style.zIndex = 420;
 map.getPane('labelPane').style.pointerEvents = 'none';
 
 // Phones stuttered with two GL maps re-rendering every 32ms during a drag. Between updates each canvas
-// moves with the map pane, so the basemap refreshes less often over a wider margin and labels redraw
-// only once the drag ends (pinch zoom still redraws every frame). The pixel ratio cap halves the fill
-// work on 3x screens.
+// moves with the map pane, so the basemap refreshes less often and labels wait for the drag to end
+// (pinch zoom still redraws every frame). A fast swipe can outrun the padded margin before either
+// refresh, so both redraw at once when the drag has used most of it. The pixel ratio cap halves the
+// fill work on 3x screens.
 const GL_PIXEL_RATIO = Math.min(window.devicePixelRatio || 1, 2);
+const GL_EARLY_REFRESH = 0.6;
 const CampusGL = L.MaplibreGL.extend({
   getEvents() {
-    const events = L.MaplibreGL.prototype.getEvents.call(this);
-    events.moveend = this._update;
-    if (this.options.redrawOnMoveEnd) delete events.move;
-    return events;
+    return { ...L.MaplibreGL.prototype.getEvents.call(this), move: this._onMove, moveend: this._update };
+  },
+
+  _onMove() {
+    if (this._zooming || !this._offset) return;
+    // `_offset` is the layer point of the map's top-left corner at the last redraw.
+    const moved = this._map.containerPointToLayerPoint([0, 0]).subtract(this._offset);
+    const margin = this._map.getSize().multiplyBy(this.options.padding * GL_EARLY_REFRESH);
+    if (Math.abs(moved.x) > margin.x || Math.abs(moved.y) > margin.y) this._update();
+    else if (!this.options.redrawOnMoveEnd) this._throttledUpdate();
   },
 });
 

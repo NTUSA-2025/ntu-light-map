@@ -1198,6 +1198,13 @@ html.report-dialog-open #btn-gps {
 
 #inc-dialog.show.pick-mode { display: none; }
 
+/* `visibility` rather than `opacity`: the hint's entrance animation would otherwise keep it opaque. */
+html.pick-moving #report-hint,
+html.pick-moving #pick-bar {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 #pick-bar {
   position: absolute;
   bottom: calc(28px + env(safe-area-inset-bottom));

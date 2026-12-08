@@ -280,6 +280,11 @@ function schedulePickPreview() {
 }
 
 map.on('move zoomend', schedulePickPreview);
+// Hide the top hint and bottom bar while the map is being moved so they don't block the view.
+map.on('movestart', () => {
+  if (twoStepPickActive) document.documentElement.classList.add('pick-moving');
+});
+map.on('moveend', () => document.documentElement.classList.remove('pick-moving'));
 
 function handleReportHexClick(feature, layer, event) {
   if (!twoStepPickActive) {

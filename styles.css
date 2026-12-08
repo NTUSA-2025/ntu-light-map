@@ -1140,11 +1140,6 @@ html.report-dialog-open #btn-gps {
   font-weight: 600;
 }
 
-.report-hint-copy > span:last-child {
-  flex-basis: 100%;
-  color: var(--ink-dim);
-}
-
 .report-hint-actions {
   display: flex;
   align-items: center;
@@ -1201,24 +1196,43 @@ html.report-dialog-open #btn-gps {
   transform: translateY(-1px);
 }
 
-.report-hint-confirm {
-  min-height: 32px;
-  padding: 0 14px;
-  border: 0;
+#inc-dialog.show.pick-mode { display: none; }
+
+#pick-bar {
+  position: absolute;
+  bottom: calc(28px + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 1001;
+  width: min(300px, calc(100% - 36px));
+  transform: translateX(-50%);
+}
+
+.pick-bar-button {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 18px;
+  overflow: hidden;
+  border: 1px solid transparent;
   border-radius: var(--ui-radius);
   background: var(--cyan);
   color: #071012;
   cursor: pointer;
   font-family: var(--font);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
 }
 
-#inc-dialog.show.pick-mode { display: none; }
-
-.report-hint-confirm:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+/* Before a hex is under the crosshair the bar is an instruction, not a button. */
+.pick-bar-button:disabled {
+  border-color: var(--line-strong);
+  background: rgba(7, 10, 13, 0.88);
+  color: var(--ink-dim);
+  cursor: default;
+  font-weight: 600;
 }
 
 #pick-crosshair {
@@ -2097,7 +2111,7 @@ html.report-dialog-open #btn-gps {
     align-items: stretch;
     gap: 8px;
   }
-  .report-hint-confirm { grid-column: 1 / -1; min-height: 48px; }
+  #pick-bar { width: calc(100% - 36px); }
 
   .report-hint-gps,
   .report-hint-cancel {

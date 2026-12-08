@@ -45,6 +45,10 @@ const LABEL_LAYER_MINZOOM = {
   'water_name_point_label': 14,
 };
 const CHINESE_NAME = ['coalesce', ['get', 'name:nonlatin'], ['get', 'name']];
+// The whole map is the campus, so its own name only clutters the middle of the view.
+const HIDDEN_LABELS = ['國立臺灣大學', '國立台灣大學'];
+const PLACE_LABEL_LAYERS = ['poi_r1', 'poi_r7', 'poi_r20', 'water_name_point_label'];
+const LABEL_BOX_IMAGE = 'label-box';
 // Campus bounding box with a small margin; place names outside it only add noise around the map.
 const CAMPUS_AREA = {
   type: 'Polygon',
@@ -58,12 +62,13 @@ function labelStyle(style) {
   const layers = style.layers
     .filter(layer => layer.id in LABEL_LAYER_MINZOOM)
     .map(layer => {
-      const { 'icon-image': _icon, ...layout } = layer.layout || {};
+      const { 'icon-image': _icon, 'text-anchor': _anchor, 'text-offset': _offset, ...layout } = layer.layout || {};
       const isRoad = layer.id.startsWith('highway');
+      const filter = ['all', layer.filter, ['!', ['in', CHINESE_NAME, ['literal', HIDDEN_LABELS]]]];
       return {
         ...layer,
         minzoom: LABEL_LAYER_MINZOOM[layer.id],
-        filter: isRoad ? layer.filter : ['all', layer.filter, ['within', CAMPUS_AREA]],
+        filter: isRoad ? filter : [...filter, ['within', CAMPUS_AREA]],
         layout: {
           ...layout,
           'text-field': CHINESE_NAME,
@@ -71,16 +76,67 @@ function labelStyle(style) {
           'text-size': isRoad ? 11 : 12,
           'text-letter-spacing': 0.04,
           'text-max-width': 7,
+          ...(isRoad ? {} : {
+            'text-anchor': 'center',
+            'icon-image': LABEL_BOX_IMAGE,
+            'icon-text-fit': 'both',
+            'icon-text-fit-padding': [3, 6, 3, 6],
+          }),
         },
         paint: {
-          'text-color': isRoad ? 'rgba(200, 206, 203, 0.62)' : 'rgba(225, 229, 226, 0.78)',
+          'text-color': isRoad ? 'rgba(200, 206, 203, 0.62)' : 'rgba(225, 229, 226, 0.82)',
           'text-halo-color': 'rgba(7, 10, 13, 0.92)',
-          'text-halo-width': 1.4,
+          'text-halo-width': isRoad ? 1.4 : 0.8,
           'text-halo-blur': 0.4,
         },
       };
     });
   return { ...style, layers };
+}
+
+// Stretchable rounded box drawn at 2x; `content` marks where the label text sits inside it.
+function addLabelBoxImage(mlMap) {
+  if (mlMap.hasImage(LABEL_BOX_IMAGE)) return;
+  const size = 48;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.beginPath();
+  ctx.roundRect(1, 1, size - 2, size - 2, 8);
+  ctx.fillStyle = 'rgba(7, 10, 13, 0.62)';
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = 'rgba(231, 232, 229, 0.26)';
+  ctx.stroke();
+  mlMap.addImage(LABEL_BOX_IMAGE, ctx.getImageData(0, 0, size, size), {
+    pixelRatio: 2,
+    stretchX: [[12, 36]],
+    stretchY: [[12, 36]],
+    content: [12, 12, 36, 36],
+  });
+}
+
+let labelMap = null;
+
+// Name of the closest rendered campus place label to a location, for "確認位置 · 總圖書館附近".
+// The GL canvas is padded beyond the Leaflet container, so project the location in GL space.
+export function nearestPlaceName(latlng, radius = 90) {
+  if (!labelMap?.isStyleLoaded()) return null;
+  const point = labelMap.project([latlng.lng, latlng.lat]);
+  const layers = PLACE_LABEL_LAYERS.filter(id => labelMap.getLayer(id));
+  const features = labelMap.queryRenderedFeatures(
+    [[point.x - radius, point.y - radius], [point.x + radius, point.y + radius]],
+    { layers },
+  );
+  let best = null;
+  for (const feature of features) {
+    const name = feature.properties?.['name:nonlatin'] || feature.properties?.name;
+    if (!name || feature.geometry.type !== 'Point') continue;
+    const p = labelMap.project(feature.geometry.coordinates);
+    const distance = Math.hypot(p.x - point.x, p.y - point.y);
+    if (!best || distance < best.distance) best = { name, distance };
+  }
+  return best?.name ?? null;
 }
 
 async function loadVectorBasemap() {
@@ -90,7 +146,11 @@ async function loadVectorBasemap() {
     attribution: VECTOR_ATTRIBUTION
   }).addTo(map);
   // Labels live in their own pane above the hexes; the tile pane's invert filter would also distort their colours.
-  L.maplibreGL({ style: labelStyle(style), pane: 'labelPane', interactive: false }).addTo(map);
+  const labels = L.maplibreGL({ style: labelStyle(style), pane: 'labelPane', interactive: false }).addTo(map);
+  labelMap = labels.getMaplibreMap();
+  labelMap.on('styleimagemissing', event => {
+    if (event.id === LABEL_BOX_IMAGE) addLabelBoxImage(labelMap);
+  });
 }
 
 loadVectorBasemap().catch(error => {

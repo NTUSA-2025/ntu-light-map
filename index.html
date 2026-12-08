@@ -265,7 +265,6 @@
       <div class="report-hint-copy">
         <span class="report-hint-kicker">01 / 02</span>
         <strong>選擇回報位置</strong>
-        <span id="report-hint-text">點選地圖上的六角區域</span>
       </div>
       <div class="report-hint-actions">
         <button class="report-hint-gps" id="btn-pick-gps" type="button">
@@ -279,11 +278,13 @@
           使用目前位置
         </button>
         <button class="report-hint-cancel" id="btn-pick-cancel" type="button">取消</button>
-        <button class="report-hint-confirm" id="btn-pick-confirm" type="button" hidden>確認這個位置</button>
       </div>
     </div>
     <div id="map"></div>
     <div id="pick-crosshair" aria-hidden="true" hidden></div>
+    <div id="pick-bar" hidden>
+      <button class="pick-bar-button" id="btn-pick-confirm" type="button" disabled>點地圖上的大概位置</button>
+    </div>
     <div id="map-tools" aria-label="地圖資訊">
       <button id="btn-gps" class="map-locate-button" type="button" aria-label="定位目前位置" title="定位目前位置">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><rect x="8" y="8" width="8" height="8"/></svg>

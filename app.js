@@ -1,6 +1,6 @@
 import { dom } from './js/dom.js';
 import { state } from './js/state.js';
-import { map, reportHexRenderer, makeToggle, loadCampusBoundary, loadMapLayers, loadTrackLayer } from './js/map.js';
+import { map, reportHexRenderer, makeToggle, loadCampusBoundary, loadMapLayers, loadTrackLayer, nearestPlaceName } from './js/map.js';
 import { renderIncidents } from './js/render.js';
 import { findReportHexForCoords } from './js/utils.js';
 
@@ -220,8 +220,10 @@ function showReport() {
 // A hex is only ~9px at campus zoom, so picking is two-step everywhere: a click zooms in, then a centre crosshair chooses the hex.
 const PICK_ZOOM = 18;
 const pickCrosshair = document.getElementById('pick-crosshair');
+const pickBar = document.getElementById('pick-bar');
 const btnPickConfirm = document.getElementById('btn-pick-confirm');
-const reportHintText = document.getElementById('report-hint-text');
+// Half the desktop pick bar width plus a margin; the dialog must clear this band around the map centre.
+const PICK_CENTER_CLEARANCE = 170;
 const isMobileViewport = () => window.matchMedia('(max-width: 760px)').matches;
 let twoStepPickActive = false;
 let pickPreviewFeature = null;
@@ -243,9 +245,7 @@ function updatePickPreview() {
   if (!twoStepPickActive) return;
   const precise = isPrecisePickZoom();
   pickCrosshair.hidden = !precise;
-  btnPickConfirm.hidden = !precise;
-  reportHint.classList.toggle('precise', precise);
-  reportHintText.textContent = precise ? '移動地圖，讓準星對準發生地點' : '點選大概位置，地圖會放大';
+  pickBar.hidden = false;
 
   const center = map.getCenter();
   const feature = precise
@@ -264,6 +264,15 @@ function updatePickPreview() {
     }
   }
   btnPickConfirm.disabled = !pickPreviewFeature;
+  if (!precise) {
+    btnPickConfirm.textContent = '點地圖上的大概位置';
+  } else if (!pickPreviewFeature) {
+    btnPickConfirm.textContent = '移動地圖，讓準星對準校園內的路';
+  } else {
+    // OSM names such as "傅鐘 (往城中校區)" carry stop notes that read badly in the button.
+    const place = nearestPlaceName(center)?.replace(/\s*[（(][^）)]*[）)]\s*/g, '').trim();
+    btnPickConfirm.textContent = `確認位置 · ${place ? `${place}附近` : `Hex ${pickPreviewFeature.properties.id}`}`;
+  }
 }
 
 function schedulePickPreview() {
@@ -291,7 +300,8 @@ function dialogCoversPickCenter() {
   const dialog = incDialog.getBoundingClientRect();
   const mapRect = map.getContainer().getBoundingClientRect();
   const centerX = mapRect.left + mapRect.width / 2;
-  return dialog.width > 0 && dialog.right > centerX - 32 && dialog.left < centerX + 32;
+  return dialog.width > 0
+    && dialog.right > centerX - PICK_CENTER_CLEARANCE && dialog.left < centerX + PICK_CENTER_CLEARANCE;
 }
 
 function setReportPickMode(active) {
@@ -308,9 +318,7 @@ function setReportPickMode(active) {
   }
   clearPickPreview();
   pickCrosshair.hidden = true;
-  btnPickConfirm.hidden = true;
-  reportHint.classList.remove('precise');
-  reportHintText.textContent = '點選地圖上的六角區域';
+  pickBar.hidden = true;
 }
 
 function closeDialog() {

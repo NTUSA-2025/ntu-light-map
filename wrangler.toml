@@ -15,3 +15,16 @@ SMTP_USER = "light-map@ntusa.ntu.edu.tw"
 SMTP_FROM = "light-map@ntusa.ntu.edu.tw"
 FOLLOWUP_NOTIFY_EMAIL = "studentrights@ntusa.ntu.edu.tw"
 ADMIN_GROUP_EMAILS = "studentrights@ntusa.ntu.edu.tw,infor@ntusa.ntu.edu.tw"
+
+# Branch previews use their own database and a fixed test code, so testers never touch production data or mailboxes.
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "ntu-light-map-preview"
+database_id = "0327324b-dc7f-498a-a073-d05cd330e766"
+migrations_dir = "migrations"
+
+[env.preview.vars]
+FOLLOWUP_NOTIFY_EMAIL = "studentrights@ntusa.ntu.edu.tw"
+ADMIN_GROUP_EMAILS = "studentrights@ntusa.ntu.edu.tw,infor@ntusa.ntu.edu.tw"
+ALLOW_DEV_AUTH = "true"
+DEV_EMAIL_CODE = "123456"

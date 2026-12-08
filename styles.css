@@ -1214,6 +1214,8 @@ html.report-dialog-open #btn-gps {
   font-weight: 700;
 }
 
+#inc-dialog.show.pick-mode { display: none; }
+
 .report-hint-confirm:disabled {
   opacity: 0.4;
   cursor: not-allowed;

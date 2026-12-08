@@ -285,9 +285,18 @@ function handleReportHexClick(feature, layer, event) {
   }
 }
 
+// Narrow desktop windows put the left-hand dialog over the map centre, where the crosshair sits.
+function dialogCoversPickCenter() {
+  incDialog.classList.remove('pick-mode');
+  const dialog = incDialog.getBoundingClientRect();
+  const mapRect = map.getContainer().getBoundingClientRect();
+  const centerX = mapRect.left + mapRect.width / 2;
+  return dialog.width > 0 && dialog.right > centerX - 32 && dialog.left < centerX + 32;
+}
+
 function setReportPickMode(active) {
   const pickActive = Boolean(active);
-  const hideDialogForPicking = pickActive && isMobileViewport();
+  const hideDialogForPicking = pickActive && (isMobileViewport() || dialogCoversPickCenter());
   incDialog.classList.toggle('pick-mode', hideDialogForPicking);
   reportHint.classList.toggle('show', pickActive);
   map.getContainer().classList.toggle('report-picking', pickActive);

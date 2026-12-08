@@ -29,17 +29,68 @@ map.createPane('safetyPane');     map.getPane('safetyPane').style.zIndex = 300;
 map.createPane('protectPane');    map.getPane('protectPane').style.zIndex = 250;
 map.createPane('incidentPane'); map.getPane('incidentPane').style.zIndex = 400;
 map.createPane('reportPane');   map.getPane('reportPane').style.zIndex = 450;
+map.createPane('labelPane');    map.getPane('labelPane').style.zIndex = 420;
+map.getPane('labelPane').style.pointerEvents = 'none';
 
 const VECTOR_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 const VECTOR_ATTRIBUTION = '&copy; <a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://www.openmaptiles.org/">OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+// Leaflet zoom is one level above MapLibre zoom here; these minzooms keep the campus overview to main roads and landmarks.
+const LABEL_LAYER_MINZOOM = {
+  'highway-name-major': 13,
+  'highway-name-minor': 16.5,
+  'highway-name-path': 17,
+  'poi_r1': 15,
+  'poi_r7': 16.5,
+  'poi_r20': 17.5,
+  'water_name_point_label': 14,
+};
+const CHINESE_NAME = ['coalesce', ['get', 'name:nonlatin'], ['get', 'name']];
+// Campus bounding box with a small margin; place names outside it only add noise around the map.
+const CAMPUS_AREA = {
+  type: 'Polygon',
+  coordinates: [[
+    [121.5322, 25.0109], [121.5469, 25.0109], [121.5469, 25.0229], [121.5322, 25.0229], [121.5322, 25.0109],
+  ]],
+};
+
+// Street and place names in Chinese only, muted to sit quietly over the brightness hexes.
+function labelStyle(style) {
+  const layers = style.layers
+    .filter(layer => layer.id in LABEL_LAYER_MINZOOM)
+    .map(layer => {
+      const { 'icon-image': _icon, ...layout } = layer.layout || {};
+      const isRoad = layer.id.startsWith('highway');
+      return {
+        ...layer,
+        minzoom: LABEL_LAYER_MINZOOM[layer.id],
+        filter: isRoad ? layer.filter : ['all', layer.filter, ['within', CAMPUS_AREA]],
+        layout: {
+          ...layout,
+          'text-field': CHINESE_NAME,
+          'text-font': ['Noto Sans Regular'],
+          'text-size': isRoad ? 11 : 12,
+          'text-letter-spacing': 0.04,
+          'text-max-width': 7,
+        },
+        paint: {
+          'text-color': isRoad ? 'rgba(200, 206, 203, 0.62)' : 'rgba(225, 229, 226, 0.78)',
+          'text-halo-color': 'rgba(7, 10, 13, 0.92)',
+          'text-halo-width': 1.4,
+          'text-halo-blur': 0.4,
+        },
+      };
+    });
+  return { ...style, layers };
+}
 
 async function loadVectorBasemap() {
   const style = await loadJSON(VECTOR_STYLE_URL);
-  style.layers = style.layers.filter(layer => layer.type !== 'symbol' && layer.id !== 'natural_earth');
   L.maplibreGL({
-    style,
+    style: { ...style, layers: style.layers.filter(layer => layer.type !== 'symbol' && layer.id !== 'natural_earth') },
     attribution: VECTOR_ATTRIBUTION
   }).addTo(map);
+  // Labels live in their own pane above the hexes; the tile pane's invert filter would also distort their colours.
+  L.maplibreGL({ style: labelStyle(style), pane: 'labelPane', interactive: false }).addTo(map);
 }
 
 loadVectorBasemap().catch(error => {

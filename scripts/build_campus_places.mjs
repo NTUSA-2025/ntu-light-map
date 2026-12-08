@@ -109,19 +109,35 @@ function pointInRing([x, y], ring) {
 
 const ring = buildBoundaryRing(JSON.parse(fs.readFileSync(AREA_PATH, "utf8")));
 const elements = JSON.parse(fs.readFileSync(INPUT_PATH, "utf8")).elements;
+// Same-named features within this distance (e.g. a bus stop on each side of the road) are one place;
+// farther ones are separate branches (e.g. two 萊爾富 shops) and keep their own coordinates.
+const MERGE_METERS = 80;
 const byName = new Map();
+
+function meters([lng1, lat1], [lng2, lat2]) {
+  const dx = (lng1 - lng2) * 111320 * Math.cos(((lat1 + lat2) / 2) * Math.PI / 180);
+  return Math.hypot(dx, (lat1 - lat2) * 111320);
+}
+
+function centroid(points) {
+  return [
+    points.reduce((sum, [x]) => sum + x, 0) / points.length,
+    points.reduce((sum, [, y]) => sum + y, 0) / points.length,
+  ];
+}
 
 function add(name, kind, lng, lat, aliases = []) {
   if (!name || HIDDEN_NAMES.has(name) || !pointInRing([lng, lat], ring)) return;
-  const existing = byName.get(name);
-  if (!existing) {
-    byName.set(name, { name, category: kind, points: [[lng, lat]], aliases: new Set(aliases) });
+  if (!byName.has(name)) byName.set(name, []);
+  const clusters = byName.get(name);
+  const cluster = clusters.find((candidate) => meters(centroid(candidate.points), [lng, lat]) <= MERGE_METERS);
+  if (!cluster) {
+    clusters.push({ name, category: kind, points: [[lng, lat]], aliases: new Set(aliases) });
     return;
   }
-  // Same-named features (e.g. a bus stop on each side of the road) merge into one place.
-  existing.points.push([lng, lat]);
-  aliases.forEach((alias) => existing.aliases.add(alias));
-  if (CATEGORY_ORDER.indexOf(kind) < CATEGORY_ORDER.indexOf(existing.category)) existing.category = kind;
+  cluster.points.push([lng, lat]);
+  aliases.forEach((alias) => cluster.aliases.add(alias));
+  if (CATEGORY_ORDER.indexOf(kind) < CATEGORY_ORDER.indexOf(cluster.category)) cluster.category = kind;
 }
 
 for (const element of elements) {
@@ -138,16 +154,33 @@ for (const place of EXTRA_PLACES) {
 }
 
 const round = (value) => Number(value.toFixed(7));
-const features = [...byName.values()]
+const places = [...byName.values()].flatMap((clusters) => clusters.map((cluster) => ({
+  ...cluster,
+  point: centroid(cluster.points),
+  duplicated: clusters.length > 1,
+})));
+// Unique landmarks and buildings used to tell branches with the same name apart in search results.
+const referencePlaces = places.filter((place) => !place.duplicated && ["landmark", "building"].includes(place.category));
+
+function nearestReference(point) {
+  let best = null;
+  for (const place of referencePlaces) {
+    const distance = meters(place.point, point);
+    if (!best || distance < best.distance) best = { name: place.name, distance };
+  }
+  return best?.name;
+}
+
+const features = places
   .map((place) => {
-    const lng = place.points.reduce((sum, [x]) => sum + x, 0) / place.points.length;
-    const lat = place.points.reduce((sum, [, y]) => sum + y, 0) / place.points.length;
     const aliases = [...new Set([...place.aliases, ...(ALIASES[place.name] || [])])]
       .filter((alias) => alias !== place.name);
+    const properties = { name: place.name, category: place.category, minzoom: MINZOOM[place.category], aliases };
+    if (place.duplicated) properties.near = nearestReference(place.point);
     return {
       type: "Feature",
-      properties: { name: place.name, category: place.category, minzoom: MINZOOM[place.category], aliases },
-      geometry: { type: "Point", coordinates: [round(lng), round(lat)] },
+      properties,
+      geometry: { type: "Point", coordinates: place.point.map(round) },
     };
   })
   .sort((a, b) => CATEGORY_ORDER.indexOf(a.properties.category) - CATEGORY_ORDER.indexOf(b.properties.category)

@@ -18,6 +18,8 @@ loadPlaces()
       name: feature.properties.name,
       category: feature.properties.category,
       aliases: feature.properties.aliases || [],
+      // Only set for same-named branches, e.g. two 萊爾富 shops.
+      near: feature.properties.near,
       lng: feature.geometry.coordinates[0],
       lat: feature.geometry.coordinates[1],
     }));

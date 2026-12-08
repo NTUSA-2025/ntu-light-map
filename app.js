@@ -329,7 +329,8 @@ function renderPlaceResults() {
     const name = document.createElement('span');
     name.textContent = place.name;
     const category = document.createElement('small');
-    category.textContent = PLACE_CATEGORY_LABEL[place.category] || '';
+    const label = PLACE_CATEGORY_LABEL[place.category] || '';
+    category.textContent = place.near ? `${label} · ${place.near}附近` : label;
     button.append(name, category);
     item.append(button);
     placeResults.append(item);

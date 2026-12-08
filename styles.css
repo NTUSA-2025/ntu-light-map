@@ -1477,7 +1477,8 @@ html.pick-moving .leaflet-report-pane path:not(.pick-preview-cell) {
 }
 
 #inc-dialog.show {
-  display: block;
+  display: flex;
+  flex-direction: column;
   animation: report-dialog-in 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
@@ -1538,6 +1539,8 @@ html.pick-moving .leaflet-report-pane path:not(.pick-preview-cell) {
 .dlg-body {
   display: flex;
   max-height: min(600px, calc(100dvh - 193px));
+  min-height: 0;
+  flex: 0 1 auto;
   flex-direction: column;
   gap: 14px;
   padding: 17px 18px 18px;
@@ -1660,6 +1663,18 @@ html.pick-moving .leaflet-report-pane path:not(.pick-preview-cell) {
   padding: 10px 0 0;
   background: linear-gradient(180deg, transparent, rgba(8, 14, 18, 0.96) 30%);
 }
+
+/* Report submit buttons sit outside the scrolling body so they stay pinned to the bottom of the dialog. */
+.dlg-actions.dlg-footer {
+  position: static;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 12px 18px 16px;
+  border-top: 1px solid var(--line);
+  background: none;
+}
+
+#inc-dialog:has(#report-section.hidden) .dlg-footer { display: none; }
 
 .report-progress {
   display: flex;
@@ -2254,11 +2269,6 @@ html.pick-moving .leaflet-report-pane path:not(.pick-preview-cell) {
   .dlg-actions > button { width: 100%; flex: 1; }
   .report-hint-cancel { min-height: 44px; }
   .incident-type-options { grid-template-columns: 1fr; }
-  .report-location-card { grid-template-columns: auto minmax(0, 1fr); }
-  .report-reselect {
-    grid-column: 2;
-    justify-self: start;
-  }
 
 }
 
@@ -2372,7 +2382,7 @@ html.pick-moving .leaflet-report-pane path:not(.pick-preview-cell) {
   gap: 14px;
   padding: 14px 16px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--ui-radius);
   background: rgba(255, 255, 255, 0.035);
   color: var(--ink);
   cursor: pointer;
@@ -2414,7 +2424,7 @@ html.pick-moving .leaflet-report-pane path:not(.pick-preview-cell) {
   height: 28px;
   flex: 0 0 48px;
   border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: var(--ui-radius);
   background: rgba(255, 255, 255, 0.1);
   transition: background 0.2s, border-color 0.2s;
 }
@@ -2425,7 +2435,7 @@ html.pick-moving .leaflet-report-pane path:not(.pick-preview-cell) {
   left: 3px;
   width: 20px;
   height: 20px;
-  border-radius: 50%;
+  border-radius: 2px;
   background: var(--ink-dim);
   content: '';
   transition: transform 0.2s, background 0.2s;
@@ -2504,7 +2514,7 @@ html.pick-moving .leaflet-report-pane path:not(.pick-preview-cell) {
     min-height: 0;
     flex: 1;
     gap: 20px;
-    padding: 20px 20px calc(24px + env(safe-area-inset-bottom));
+    padding: 20px;
     overscroll-behavior: contain;
     scroll-padding-bottom: 32px;
   }
@@ -2591,6 +2601,11 @@ html.pick-moving .leaflet-report-pane path:not(.pick-preview-cell) {
     padding: 14px 20px calc(16px + env(safe-area-inset-bottom));
     border-top: 1px solid rgba(216, 226, 221, 0.1);
     background: rgba(8, 12, 16, 0.96);
+  }
+
+  .dlg-actions.dlg-footer {
+    position: static;
+    margin: 0;
   }
 
   .dlg-actions > button {

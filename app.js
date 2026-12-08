@@ -267,7 +267,7 @@ function updatePickPreview() {
   if (!precise) {
     btnPickConfirm.textContent = '點地圖上的大概位置';
   } else if (!pickPreviewFeature) {
-    btnPickConfirm.textContent = '移動地圖，讓準星對準校園內的路';
+    btnPickConfirm.textContent = '移動地圖，將準星對準可回報的區域';
   } else {
     // OSM names such as "傅鐘 (往城中校區)" carry stop notes that read badly in the button.
     const place = nearestPlaceName(center)?.replace(/\s*[（(][^）)]*[）)]\s*/g, '').trim();

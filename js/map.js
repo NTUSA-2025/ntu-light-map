@@ -64,7 +64,13 @@ function labelStyle(style) {
     .map(layer => {
       const { 'icon-image': _icon, 'text-anchor': _anchor, 'text-offset': _offset, ...layout } = layer.layout || {};
       const isRoad = layer.id.startsWith('highway');
-      const filter = ['all', layer.filter, ['!', ['in', CHINESE_NAME, ['literal', HIDDEN_LABELS]]]];
+      // Unnamed POIs would otherwise draw an empty label box.
+      const filter = [
+        'all',
+        layer.filter,
+        ['to-boolean', CHINESE_NAME],
+        ['!', ['in', CHINESE_NAME, ['literal', HIDDEN_LABELS]]],
+      ];
       return {
         ...layer,
         minzoom: LABEL_LAYER_MINZOOM[layer.id],

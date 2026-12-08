@@ -20,6 +20,8 @@
   --font: 'DM Sans', 'Noto Sans TC', ui-sans-serif, system-ui, sans-serif;
   --mono: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --ui-radius: 4px;
+  /* One flat surface for every floating panel; accent colours are kept for state, not decoration. */
+  --surface: rgba(9, 13, 17, 0.94);
   color-scheme: dark;
 }
 
@@ -226,7 +228,7 @@ textarea:focus-visible {
   border: 0;
   border-left: 1px solid var(--line);
   border-radius: 0;
-  background: linear-gradient(90deg, rgba(7, 10, 13, 0.72), rgba(7, 10, 13, 0.94) 16%);
+  background: var(--surface);
   box-shadow: -28px 0 60px rgba(0, 0, 0, 0.24);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
@@ -726,7 +728,6 @@ details[open] .layer-group-chevron .chevron-icon {
   width: 150px;
   padding: 10px 12px 10px 13px;
   border: 1px solid var(--line);
-  border-left: 2px solid var(--cyan);
   border-radius: 2px;
   background: rgba(7, 10, 13, 0.76);
   color: var(--ink);
@@ -768,9 +769,8 @@ details[open] .layer-group-chevron .chevron-icon {
   width: min(320px, calc(100vw - 32px));
   overflow: hidden;
   border: 1px solid var(--line);
-  border-left: 2px solid var(--cyan);
   border-radius: var(--ui-radius);
-  background: linear-gradient(150deg, rgba(13, 23, 28, 0.97), rgba(7, 10, 13, 0.96) 58%);
+  background: var(--surface);
   color: var(--ink);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.38);
   backdrop-filter: blur(16px);
@@ -1041,8 +1041,6 @@ html.report-dialog-open #btn-gps {
   width: min(320px, calc(100vw - 60px));
   flex-direction: column;
   gap: 8px;
-  padding-left: 15px;
-  border-left: 2px solid var(--cyan);
   pointer-events: none;
 }
 
@@ -1097,10 +1095,9 @@ html.report-dialog-open #btn-gps {
   justify-content: space-between;
   gap: 14px;
   padding: 10px 12px 10px 14px;
-  border: 1px solid rgba(240, 153, 123, 0.42);
-  border-left: 3px solid var(--orange);
+  border: 1px solid var(--line);
   border-radius: var(--ui-radius);
-  background: linear-gradient(135deg, rgba(29, 18, 18, 0.94), rgba(7, 10, 13, 0.92));
+  background: var(--surface);
   color: var(--ink-dim);
   font-family: var(--mono);
   font-size: 0.625rem;
@@ -1109,7 +1106,7 @@ html.report-dialog-open #btn-gps {
   opacity: 0;
   transform: translateX(-50%) translateY(-8px);
   transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28), 0 0 24px rgba(240, 153, 123, 0.08);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
@@ -1127,12 +1124,6 @@ html.report-dialog-open #btn-gps {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 10px;
-}
-
-.report-hint-kicker {
-  color: var(--orange);
-  font-size: 0.5625rem;
-  letter-spacing: 0.1em;
 }
 
 .report-hint-copy strong {
@@ -1466,12 +1457,11 @@ html.pick-moving .leaflet-report-pane path:not(.pick-preview-cell) {
   width: min(360px, calc(100vw - 60px));
   max-height: min(680px, calc(100dvh - 120px));
   overflow: hidden;
-  border: 1px solid rgba(156, 231, 216, 0.3);
-  border-left: 3px solid var(--cyan);
+  border: 1px solid var(--line);
   border-radius: var(--ui-radius);
-  background: linear-gradient(150deg, rgba(13, 23, 28, 0.97), rgba(7, 10, 13, 0.96) 58%);
+  background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 24px 72px rgba(0, 0, 0, 0.4), 0 0 32px rgba(156, 231, 216, 0.06);
+  box-shadow: 0 24px 72px rgba(0, 0, 0, 0.4);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
@@ -1661,7 +1651,7 @@ html.pick-moving .leaflet-report-pane path:not(.pick-preview-cell) {
   gap: 8px;
   margin-top: 1px;
   padding: 10px 0 0;
-  background: linear-gradient(180deg, transparent, rgba(8, 14, 18, 0.96) 30%);
+  background: none;
 }
 
 /* Report submit buttons sit outside the scrolling body so they stay pinned to the bottom of the dialog. */
@@ -1745,9 +1735,9 @@ html.pick-moving .leaflet-report-pane path:not(.pick-preview-cell) {
   align-items: center;
   gap: 10px;
   padding: 11px;
-  border: 1px solid rgba(156, 231, 216, 0.24);
+  border: 1px solid var(--line);
   border-radius: var(--ui-radius);
-  background: linear-gradient(135deg, rgba(156, 231, 216, 0.08), rgba(255, 255, 255, 0.02));
+  background: rgba(255, 255, 255, 0.03);
 }
 
 .report-location-icon {
@@ -1812,7 +1802,7 @@ html.pick-moving .leaflet-report-pane path:not(.pick-preview-cell) {
   padding: 11px;
   border: 1px solid var(--line);
   border-radius: var(--ui-radius);
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015));
+  background: rgba(255, 255, 255, 0.03);
   color: var(--ink-dim);
   cursor: pointer;
   text-align: left;
@@ -1827,9 +1817,8 @@ html.pick-moving .leaflet-report-pane path:not(.pick-preview-cell) {
 
 .incident-type-option.is-selected {
   border-color: rgba(156, 231, 216, 0.72);
-  background: linear-gradient(135deg, rgba(156, 231, 216, 0.13), rgba(156, 231, 216, 0.035));
+  background: rgba(156, 231, 216, 0.1);
   color: var(--ink);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18), 0 0 20px rgba(156, 231, 216, 0.08);
 }
 
 .incident-type-mark {
@@ -2103,9 +2092,8 @@ html.pick-moving .leaflet-report-pane path:not(.pick-preview-cell) {
     height: min(68dvh, 520px);
     max-height: min(68dvh, 520px);
     border: 1px solid var(--line);
-    border-left: 3px solid var(--cyan);
     border-radius: var(--ui-radius);
-    background: linear-gradient(180deg, rgba(13, 23, 28, 0.98), rgba(7, 10, 13, 0.97));
+    background: var(--surface);
     box-shadow: 0 -24px 60px rgba(0, 0, 0, 0.42);
   }
 
@@ -2478,7 +2466,7 @@ html.pick-moving .leaflet-report-pane path:not(.pick-preview-cell) {
     max-height: none;
     border: 0;
     border-radius: 0;
-    background: linear-gradient(180deg, #111a21 0%, #090e13 38%, #080c10 100%);
+    background: #0a0e12;
     box-shadow: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -2603,9 +2591,13 @@ html.pick-moving .leaflet-report-pane path:not(.pick-preview-cell) {
     background: rgba(8, 12, 16, 0.96);
   }
 
+  /* Restate the mobile footer padding: the base `.dlg-actions.dlg-footer` rule outranks `.dlg-actions` here. */
   .dlg-actions.dlg-footer {
     position: static;
     margin: 0;
+    padding: 14px 20px calc(16px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: #0a0e12;
   }
 
   .dlg-actions > button {
@@ -2719,7 +2711,6 @@ html.pick-moving .leaflet-report-pane path:not(.pick-preview-cell) {
   font-size: 0.875rem;
 }
 
-.report-hint-kicker { font-size: 0.75rem; }
 .report-hint-copy strong { font-size: 1rem; }
 .report-hint-gps,
 .report-hint-cancel { font-size: 0.875rem; }

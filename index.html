@@ -56,11 +56,11 @@
           <button id="map-info-close" type="button" aria-label="關閉地圖說明">×</button>
         </div>
         <div class="map-info-body" id="map-info-content">
-          <p><strong>亮度</strong> 色階單位是 lux，數值已依標準照度計校正。分界參考 EN 13201 人行道照明等級：2 lux 以下低於最低等級 P6，15 lux 以上達到最高等級 P1。</p>
-          <p><strong>資料狀態</strong> 部分區域可能是推估值，尚未量測的區域不代表亮度為零。</p>
-          <p><strong>回報安全事件</strong> 按下左下角按鈕，驗證 NTU Email 後選擇地圖上的六角區域。</p>
-          <p><strong>事件顏色與深淺</strong> 橘色代表事故，粉紅代表騷擾，上下雙色代表兩者皆有。顏色越淺代表回報數量越多。</p>
-          <p><strong>圖層</strong> 右上角圖層按鈕可以切換亮度、安全事件、邊界資訊與量測軌跡。</p>
+          <p>六角格的顏色代表夜間照度，單位是lux，數值已經用標準照度計校正。色階分界參考EN 13201人行道照明等級，2 lux以下低於最低的P6，15 lux以上達到最高的P1。</p>
+          <p>部分區域的亮度是推估值，還沒量測的地方也不代表亮度是零。</p>
+          <p>要回報安全事件，先按畫面下方的橘色按鈕並驗證NTU Email，再選擇位置。可以直接點地圖、使用目前位置，或搜尋總圖、活大這類地點，地圖放大後把準星對準六角格就能確認。</p>
+          <p>事件格子的橘色是事故，粉紅色是騷擾，兩種都有的格子會上下分成兩色。回報越多，顏色越淺。</p>
+          <p>右上角的圖層按鈕可以切換亮度、安全事件、邊界資訊與量測軌跡。</p>
         </div>
       </section>
     <div class="dock-div"></div>
@@ -263,7 +263,6 @@
     <div id="hex-tooltip" role="status" aria-live="polite"></div>
     <div id="report-hint" role="status" aria-live="polite">
       <div class="report-hint-copy">
-        <span class="report-hint-kicker">01 / 02</span>
         <strong>選擇回報位置</strong>
       </div>
       <div class="report-hint-actions">
